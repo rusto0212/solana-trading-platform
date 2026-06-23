@@ -210,7 +210,3 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 Pull requests are welcome. For major changes, open an issue first.
 Please use a testnet wallet when developing swap-related features.
-
----
-
-[![View on GitHub](https://img.shields.io/badge/View_on-GitHub-24292e?style=for-the-badge&logo=github)](https://github.com/meat29/Solana_trading_platform)
