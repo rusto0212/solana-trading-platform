@@ -1,190 +1,216 @@
-# 💱 Solana Trading Platform
+# ⚡ Vireonix Trading Platform
 
-A simple crypto trading simulation platform built using Flask and Python, powered by real-time price data from CoinGecko and historical data from MongoDB.
+A modern **Solana arbitrage & trading desktop application** built with Python and CustomTkinter.
+Detects cross-DEX price imbalances in real time using Jupiter's v6 quote API and executes circular arbitrage trades (A → B → A) automatically or on demand.
 
 ---
 
 ## Demo
 
-!["Sol_Tracker"](/sol_tracker.jpg)
+![Vireonix Demo](Animation%20-%201746945699452.gif)
 
 ---
 
-## ⚙️ Features
+## Features
 
--  Real-time Solana price fetching via CoinGecko API
--  Buy/Sell simulation with balance and holdings tracking
--  Transaction history and P&L computation
--  MongoDB integration for persistent trade data
--  Flask-based web interface (or CLI interface depending on how it's run)
+### Arbitrage Engine
+- **Circular arbitrage detection** — queries Jupiter v6 for A→B then B→A quotes on every monitored pair simultaneously
+- **Cross-DEX coverage** — Jupiter routes through Raydium, Orca, Meteora, Phoenix, and more automatically
+- **8 default pairs** pre-loaded: SOL/USDC, SOL/USDT, SOL/JUP, SOL/RAY, SOL/BONK, SOL/WIF, USDC/USDT, USDC/RAY
+- **Configurable risk controls** — min profit %, max position size (SOL), slippage BPS, scan interval
+- **Auto-execute mode** — engine executes the best opportunity each scan cycle automatically
+- **Manual execute** — select any detected opportunity and trigger the swap yourself
 
----
+### Dashboard & UI
+- **6-view navigation** — Dashboard, Arbitrage Scanner, Portfolio, Trade, History, Settings
+- **Live stats cards** — total profit, opportunities found, trades executed, scan count
+- **Spread monitor** — shows price impact and mid-amounts for every scanned pair
+- **Portfolio view** — live wallet holdings with token logos, balances, and USD estimates
+- **Live price chart** — real-time price graph with color-coded up/down segments
+- **Price change table** — 1m / 5m / 15m / 30m / 1h / 6h / 24h changes per token
+- **Telegram channel feed** — live messages from any Telegram chat/channel inside the app
+- **Trade history** — separate tabs for arbitrage trades and manual swaps with Solscan links
 
-##  Tech Stack
-
--  Python 3
--  Flask
--  MongoDB (via PyMongo)
--  CoinGecko API
--  HTML/CSS (basic frontend)
-
----
-
-##  Getting Started
-
-###  Installation
-
-1. Clone the repo:
-   ```bash
-   git clone https://github.com/vishal24102002/Solana_trading_platform.git
-   cd Solana_trading_platform
-   ```
-
-2. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # on Windows: venv\Scripts\activate
-   ```
-
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Set up your environment variables:
-
-   Create a `.env` file in the root directory:
-   ```env
-   MONGO_URI=mongodb://localhost:27017/
-   DATABASE_NAME=solana_trader
-   ```
-
-5. Start the Flask app:
-   ```bash
-   python app.py
-   ```
+### Notifications
+- **Telegram bot alerts** — sends a message when an arbitrage trade executes
+- **Twilio phone call** — calls you when a token hits a configured price target
 
 ---
 
-##  Note on Database Usage
+## Tech Stack
 
->  Important:  
-This project uses **MongoDB** for data persistence. Ensure MongoDB is installed and running locally (`localhost:27017`) or update the connection string to use **MongoDB Atlas** or another cloud service.
-
----
-
-##  Example Trade Flow
-
-1. View live Solana price.
-2. Buy/Sell based on your balance.
-3. Transactions are logged and stored in MongoDB.
-4. Track portfolio and profit/loss across sessions.
+| Layer | Technology |
+|---|---|
+| UI | Python 3, CustomTkinter, Matplotlib |
+| Blockchain | solana-py, solders, Jupiter Python SDK |
+| Arbitrage | aiohttp + Jupiter v6 Quote API |
+| Swap execution | SolanaTracker DEX aggregator |
+| Notifications | Telethon (Telegram), Twilio |
+| Storage | SQLite (`vireonix.db`) |
+| Config | python-dotenv |
 
 ---
 
-##  Testing
+## Getting Started
 
-If you'd like to test the transaction logic:
+### 1. Clone the repo
 
-- Run the app
-- Make mock trades
-- Inspect the `trades` collection in MongoDB via a GUI like [MongoDB Compass](https://www.mongodb.com/products/compass)
+```bash
+git clone https://github.com/meat29/Solana_trading_platform.git
+cd Solana_trading_platform
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Copy `.env.example` to `.env` and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
+```env
+# Solana wallet public address (for portfolio display)
+wallet_address=YOUR_WALLET_PUBLIC_KEY
+
+# Solana RPC endpoint
+solana_endpoint=https://api.mainnet-beta.solana.com
+
+# Optional: QuikNode URL for token price data (faster)
+QUIKNODE_URL=https://your-endpoint.quiknode.pro/YOUR_KEY/addon/912
+
+# Telegram feed (get api_id / api_hash from https://my.telegram.org)
+api_id=YOUR_TELEGRAM_API_ID
+api_hash=YOUR_TELEGRAM_API_HASH
+TELEGRAM_BOT_TOKEN=YOUR_BOT_TOKEN
+TELEGRAM_USER_ID=YOUR_USER_ID
+CHAT_IDENTIFIER=@your_channel
+
+# Twilio (optional, for phone call alerts)
+TWILIO_ACCOUNT_SID=TWILIO_ACCOUNT_SID
+TWILIO_AUTH_TOKEN=your_auth_token
+TWILIO_FROM=+12025550100
+TWILIO_TO=+19175550100
+```
+
+> **Never commit your `.env` file.** It is already in `.gitignore`.
+
+### 5. Run the app
+
+```bash
+python main.py
+```
 
 ---
 
-##  License
+## How Arbitrage Works
 
-This project is licensed under the MIT License.  
-See the [LICENSE](LICENSE) file for more information.
+```
+1. Engine sends Jupiter v6 quote requests for every monitored pair in parallel
+
+2. For pair SOL → USDC:
+   • Quote A→B: how many USDC do I get for 0.05 SOL?
+   • Quote B→A: how much SOL do I get back for that USDC?
+
+3. Net profit = output_lamports − input_lamports − tx_fees (~0.000025 SOL)
+
+4. If profit % ≥ threshold → opportunity flagged
+
+5. Jupiter's best-route selection means A→B may route through Raydium
+   while B→A routes through Orca, capturing a real price imbalance.
+
+6. Execute: first leg swap via SolanaTracker aggregator
+```
 
 ---
 
-##  Contributing
+## Navigation Guide
 
-Contributions are welcome!  
-Feel free to fork the repository and submit a pull request.  
-For major changes, please open an issue first to discuss what you'd like to change.
+| View | Description |
+|---|---|
+| **Dashboard** | Overview stats + recent opportunities table. Start/stop engine here. |
+| **Arbitrage Scanner** | Full scanner controls, pair management, live opportunities, spread monitor |
+| **Portfolio** | Wallet token holdings fetched live from chain |
+| **Trade** | Manual swap by entering input/output mint addresses, with live chart |
+| **History** | All arbitrage trades and manual swaps with Solscan deep-links |
+| **Settings** | Wallet key import, RPC, Telegram/Twilio credentials, risk controls |
 
 ---
 
-## 🔗 API Reference
+## Database
 
-- [CoinGecko API](https://www.coingecko.com/en/api)
+The app uses a local SQLite database `vireonix.db` with three tables:
+
+| Table | Contents |
+|---|---|
+| `wallet` | Encrypted-at-rest private key (one row) |
+| `token_purchases` | Manual swap history with weighted avg price |
+| `arbitrage_trades` | Every executed arbitrage: pair, profit, DEX routes, TX id |
 
 ---
 
-[![View on GitHub](https://img.shields.io/badge/View_on-GitHub-24292e?style=for-the-badge&logo=github)](https://github.com/vishal24102002/Solana_trading_platform)
+## Security Notes
 
+- **Private key** is stored in `vireonix.db` locally — never pushed to any server
+- Use a **dedicated trading wallet** with only the funds you intend to trade; never use your main wallet
+- All credentials (Twilio, Telegram, QuikNode) are loaded from `.env` — **no secrets in source code**
+- Add `.env` and `vireonix.db` to `.gitignore` before committing
 
-## Usage
-
-### Main Interface
-
-
-
-
-- **Sidebar**:
-  - **Settings**: Currently a placeholder button (⚙️).
-  - **Automation Checkbox**: Enable to start automatic profit calculation and selling triggers.
-  - **Trigger Dropdown**: Set auto-selling triggers (e.g., "50% at 2.5x & 50% at 4.5x").
-  - **Telegram Call Options**: Select a multiplier for Telegram notifications (e.g., "2x").
-  - **Send Telegram Call**: Manually send a Telegram notification and Twilio call based on current token prices.
-
-- **Buy Panel (Subframe 1)**:
-  - Enter token details (Coin Name, Contract Address, etc.).
-  - Click **Fetch Coin Info** to retrieve token price data.
-  - Displays token details like buying price, current price in SOL/USDT, and total tokens.
-
-- **Wallet Info (Subframe 2)**:
-  - Click **Connect Wallet Using Private Key** to fetch and display tokens in your Solana wallet.
-  - Shows token names, balances, and mint addresses.
-  - Click a token to populate the Buy Panel with its details and display a price change graph.
-
-- **Manual Buy/Sell (Subframe 3)**:
-  - Enter contractor addresses for the input and output tokens.
-  - Check "I want to swap tokens to get SOL Token" to sell tokens for SOL.
-  - Click **Buy** or **Sell** to perform a token swap using SolanaTracker.
-
-- **Price Graph (Subframe 4)**:
-  - Displays a live price graph for the selected token, updated every 2 minutes for 1 hour.
-  - Green lines indicate price increases, red for decreases, white for no change.
-
-- **Telegram Frame (Subframe 5)**:
-  - Displays live messages from the specified Telegram chat.
-  - Enter a new chat identifier (username, chat ID, or invite link) and click **Load Chat** to switch chats.
-
-### Database
-- The application uses a SQLite database (`wallets.db`) to store:
-  - Your wallet private key (entered via the GUI prompt or loaded from `.env`).
-  - Token purchase history (token name, contract addresses, buying price, number of tokens, transaction link, etc.).
-
-### Automation
-- Enable the **Automation** checkbox to start profit calculation.
-- The script checks token profits every 5 minutes and sends a Telegram notification if the profit exceeds twice the buying price.
+---
 
 ## Troubleshooting
 
-- **Missing Environment Variables**:
-  - If you see a `ValueError: Missing required environment variable: <variable>`, check your `.env` file for the missing variable.
-  - Ensure variable names match exactly (case-sensitive) and there are no extra spaces or quotes.
+| Problem | Fix |
+|---|---|
+| `aiohttp` import error | `pip install aiohttp` |
+| Jupiter quotes returning errors | Check your internet connection; Jupiter API has rate limits |
+| Swap fails with "insufficient funds" | Ensure wallet has enough SOL for the trade + priority fees (~0.001 SOL) |
+| Telegram feed not loading | Verify `api_id` and `api_hash` in `.env`; run `python main.py` and check the Settings → Telegram Feed tab |
+| Price chart blank | Enter the token's mint address and click Chart; requires Raydium to list the token |
+| Private key rejected | Must be base58 encoded (Phantom export format) |
 
-- **Telegram Errors**:
-  - **Invalid Chat ID/Link**: Verify the `CHAT_IDENTIFIER` in your `.env` file.
-  - **API ID/Hash Issues**: Ensure `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` are correct (get them from https://my.telegram.org).
+---
 
-- **Solana Connection Issues**:
-  - Verify that `SOLANA_RPC_URL` is correct and accessible.
-  - Check your internet connection and Solana network status.
+## Project Structure
 
-- **GUI Not Loading**:
-  - Ensure all dependencies are installed.
-  - Run the script in PyCharm’s debug mode (`Shift + F9`) to identify errors.
+```
+Solana_trading_platform/
+├── main.py              # Desktop UI — 6-view navigation app
+├── arbitrage.py         # Async arbitrage engine (Jupiter v6)
+├── solanatracker.py     # Swap execution via SolanaTracker aggregator
+├── requirements.txt
+├── .env.example         # Template — copy to .env
+└── vireonix.db          # Auto-created on first run (gitignored)
+```
 
-- **Token Swap Fails**:
-  - Ensure your wallet has sufficient funds for the swap and priority fees.
-  - Check the contractor addresses for accuracy.
+---
 
-## Security Notes
-- **Private Key**: Store your wallet private key securely in the `.env` file or database. Never hardcode it in the script.
-- **Environment Variables**: Do not commit your `.env` file to version control. Add it to `.gitignore`.
-- **Twilio Credentials**: The current script hardcodes Twilio credentials in `send_telegram_call`. For better security, add them to the `.env` file as `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`, and update the function to use `os.getenv()`.
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
+---
+
+## Contributing
+
+Pull requests are welcome. For major changes, open an issue first.
+Please use a testnet wallet when developing swap-related features.
+
+---
+
+[![View on GitHub](https://img.shields.io/badge/View_on-GitHub-24292e?style=for-the-badge&logo=github)](https://github.com/meat29/Solana_trading_platform)
