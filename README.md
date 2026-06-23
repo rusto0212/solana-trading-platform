@@ -205,7 +205,7 @@ Solana_trading_platform/
 MIT License — see [LICENSE](LICENSE) for details.
 
 ---
-
+---
 ## Contributing
 
 Pull requests are welcome. For major changes, open an issue first.
